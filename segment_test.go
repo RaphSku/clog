@@ -19,7 +19,8 @@ func appendRecordsToSegment(s *segment, data [][]byte) error {
 			metadata:  metadata,
 			payload:   datum,
 		}
-		if err := s.append(r); err != nil {
+		_, err := s.append(r)
+		if err != nil {
 			return err
 		}
 	}
@@ -27,16 +28,20 @@ func appendRecordsToSegment(s *segment, data [][]byte) error {
 	return nil
 }
 
+// TestSegmentInit tests the segment initialization.
 func TestSegmentInit(t *testing.T) {
 	t.Parallel()
 
 	buf := newMemRW()
+
 	s, err := newSegment(buf, 0)
 	require.NoError(t, err)
-	require.Equal(t, int64(0), s.startOffset)
-	require.Equal(t, int64(0), s.runningOffset)
+
+	require.Equal(t, uint64(0), s.startOffset)
+	require.Equal(t, uint64(0), s.runningOffset)
 }
 
+// TestWritingRecordToBuffer tests whether a record can be written to the segment.
 func TestWritingRecordToBuffer(t *testing.T) {
 	t.Parallel()
 
@@ -65,6 +70,8 @@ func TestWritingRecordToBuffer(t *testing.T) {
 	require.Equal(t, metadata.payloadLen, payloadLen)
 }
 
+// TestDetermineBytePosition tests whether the correct byte position for the next
+// record is computed.
 func TestDetermineBytePosition(t *testing.T) {
 	t.Parallel()
 
@@ -77,23 +84,29 @@ func TestDetermineBytePosition(t *testing.T) {
 		"Let's test this out...",
 		"Simply another test?!",
 	}
+
 	data := [][]byte{}
 	totalDataLength := 0
 	headerSize := getRecordHeaderSize()
+
 	for _, msg := range msgs {
 		datum := convertStringToBytes(msg)
 		data = append(data, datum)
-		totalDataLength = totalDataLength + len(datum) + headerSize + 1
+		totalDataLength += len(datum) + headerSize
 	}
+
 	err = appendRecordsToSegment(s, data)
 	require.NoError(t, err)
 
 	expBytePosition := totalDataLength
+
 	actBytePos, err := s.determineWriteBytePosition()
 	require.NoError(t, err)
+
 	require.Equal(t, int64(expBytePosition), actBytePos)
 }
 
+// TestAppending tests whether appending records is working.
 func TestAppending(t *testing.T) {
 	t.Parallel()
 
@@ -111,7 +124,7 @@ func TestAppending(t *testing.T) {
 		metadata:  metadata,
 		payload:   datum,
 	}
-	err = s.append(r)
+	_, err = s.append(r)
 	require.NoError(t, err)
 
 	headerSize := getRecordHeaderSize()
@@ -126,6 +139,7 @@ func TestAppending(t *testing.T) {
 	require.Equal(t, datum, buf.data[headerSize:])
 }
 
+// TestReading tests whether reading from a segment is working.
 func TestReading(t *testing.T) {
 	t.Parallel()
 
@@ -147,7 +161,7 @@ func TestReading(t *testing.T) {
 	err = appendRecordsToSegment(s, data)
 	require.NoError(t, err)
 
-	actData, err := s.read(int64(1))
+	actData, err := s.read(uint64(1))
 	require.NoError(t, err)
 	require.Equal(t, expMsg, string(actData))
 }

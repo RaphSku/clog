@@ -1,5 +1,8 @@
 # clog
-An **educational** implementation of a segmented log. **Not** suited **for production**.
+An **educational** implementation of a segmented log. 
+
+> **NOTE**
+> NOT SUITED FOR PRODUCTION
 
 ## How to get clog?
 Run
@@ -20,20 +23,22 @@ func convertStringToBytes(s string) []byte {
 
 func main() {
 	logDir := "./logs"
-	l, err := clog.NewLog(logDir)
+	logConfig := clog.LogConfig{
+		MaxSegmentBytes: 64,
+	}
+	l, err := clog.NewLog(logDir, logConfig)
 	if err != nil {
 		fmt.Printf("failed to create a new log: %v\n", err)
 		os.Exit(1)
 	}
 
 	data := convertStringToBytes("Hello World!")
-	err = l.Write(data)
+	offset, err = l.Write(data)
 	if err != nil {
 		fmt.Printf("failed to write to log: %v\n", err)
 		os.Exit(1)
 	}
 
-	offset := int64(0)
 	data, err = l.Read(offset)
 	if err != nil {
 		fmt.Printf("failed to read from log: %v\n", err)
